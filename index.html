@@ -501,10 +501,13 @@
         </div>
 
         <div class="math-proof-item">
-          <h4>Eq. (8)–(9) & ทฤษฎีบทที่ 3–4: Risk Bound & Existence</h4>
-          <div class="math-formula-box">$$r_e = \frac{L_e}{V_{\max}}\left(\frac{H_e}{H_c}\right)^q,\quad w_e(\lambda) = t_e + \lambda r_e > 0$$</div>
+          <h4>Eq. (8)–(9) & ทฤษฎีบทที่ 3–4: Risk Bound, $P^*_z(\lambda)$ & Existence</h4>
+          <div class="math-formula-box">
+            $$r_e = \frac{L_e}{V_{\max}}\left(\frac{H_e}{H_c}\right)^q,\quad w_e(\lambda) = t_e + \lambda r_e > 0$$
+            $$W_\lambda(P) = \sum_{e \in P} w_e(\lambda) = T(P) + \lambda R(P),\quad P^*_z(\lambda) = \arg\min_{P \in \mathcal{P}_F(s,z)} W_\lambda(P)$$
+          </div>
           <div class="math-proof-text">
-            ทุกขอบที่เป็นไปได้สอดคล้องกับ $0 \le r_e < L_e / V_{\max}$ จึงมีขอบเขตบน $R(P) < \sum L_e / V_{\max}$ และน้ำหนักบวกอย่างเคร่งครัดรับประกันการมีอยู่ของเส้นทางอย่างง่ายที่เหมาะสม
+            ทุกขอบที่เป็นไปได้สอดคล้องกับ $0 \le r_e < L_e / V_{\max}$ จึงมีขอบเขตบน $R(P) < \sum L_e / V_{\max}$ และน้ำหนักบวกอย่างเคร่งครัดรับประกันการมีอยู่ของเส้นทางอย่างง่ายที่เหมาะสม $P^*_z(\lambda)$ ซึ่งถูกค้นหาด้วย Dijkstra / A* / A* ALT
           </div>
         </div>
 
@@ -521,9 +524,9 @@
 
         <div class="math-proof-item">
           <h4>Eq. (13)–(16): 6-Step TOPSIS + Reachability Filter $Z_F$</h4>
-          <div class="math-formula-box">$$Z_F = \{z \in Z : \mathcal{P}_{G_F}(s,z) \neq \emptyset\},\quad C_i^* = \frac{D_i^-}{D_i^+ + D_i^-}$$</div>
+          <div class="math-formula-box">$$Z_F = \{z \in Z : \mathcal{P}_{G_F}(s,z) \neq \emptyset\},\quad C_1(z_i) = T(P^*_{z_i}(\lambda)),\quad C_i^* = \frac{D_i^-}{D_i^+ + D_i^-}$$</div>
           <div class="math-proof-text">
-            คัดกรองจุดที่ถูกน้ำท่วมตัดขาดออกจาก $Z_F$ ก่อนคำนวณเมทริกซ์มาตรฐาน $r_{ij}$, ถ่วงน้ำหนัก $v_{ij}=\omega_j r_{ij}$, $A^+/A^-$, และระยะห่างยูคลิด (Hwang & Yoon, 1981)
+            คัดกรองจุดที่ถูกน้ำท่วมตัดขาดออกจาก $Z_F$ และดึงเวลาเดินจริง $\text{ETA} = T(P^*_{z_i}(\lambda))$ จากเส้นทางเหมาะสมของ FHEG มาเป็นเกณฑ์ $C_1$ (ไม่ใส่ $W_\lambda$ ซ้ำ) ก่อนคำนวณ $r_{ij}$, $v_{ij}=\omega_j r_{ij}$, $A^+/A^-$, และระยะห่างยูคลิด (Hwang & Yoon, 1981)
           </div>
         </div>
 
