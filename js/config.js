@@ -1,14 +1,28 @@
 /* ==========================================================================
    CONFIG & 3D GEOSPATIAL MAP DEFINITIONS (SATELLITE & 3D TERRAIN MESH)
+   Synchronized 100% with YSC Final Report (29YMAN00558T) — FHEG Eq. (1)–(17)
    ========================================================================== */
 
 const CONFIG = {
-  // Model Constants from Canonical Blueprint
-  Hc: 1.25, // Critical Hazard Threshold (Cutoff)
-  H0: 0.25, // Attenuation Lower Boundary
-  defaultP: 1.5, // Attenuation Curvature
-  defaultQ: 1.25, // Risk Sensitivity Curvature
-  toleranceEpsilon: 1e-6, // Numerical verification tolerance
+  // Model Constants (Canonical Final Report Eq. 2–16)
+  Hc: 1.25,                    // Critical Hazard Threshold (DEFRA et al., 2006)
+  H0: 0.25,                    // Attenuation Lower Boundary (Eq. 7)
+  defaultP: 2.0,               // Attenuation Curvature p >= 1 (Quadratic baseline)
+  defaultQ: 2.0,               // Risk Sensitivity Curvature q >= 1 (Quadratic baseline)
+  defaultLambda: 5.0,          // Risk-Aversion Coefficient lambda >= 0
+  defaultWeights: [0.40, 0.25, 0.20, 0.15], // TOPSIS baseline weights (ETA, Δz, Buffer, Capacity)
+  vMaxMPerSec: 6.0 / 3.6,      // Theoretical Tobler max speed = 1.6666667 m/s (at s = -0.05)
+  vMaxMPerMin: 100.0,          // Theoretical Tobler max speed = 100.0 m/min (admissible A* bound)
+  baseElevationMSL: 236.0,     // Start node S reference elevation (m MSL) for relative height Δz
+  toleranceEpsilon: 1e-6,      // Numerical verification tolerance (ΔC <= 10^-6)
+
+  // TOPSIS Weight Policy Presets (Table 8 of Final Report)
+  weightPresets: {
+    baseline: { label: "ฐาน (Baseline)", weights: [0.40, 0.25, 0.20, 0.15] },
+    time:     { label: "เน้นความเร็ว (Time)", weights: [0.60, 0.15, 0.15, 0.10] },
+    safety:   { label: "เน้นที่สูง/ห่างน้ำ (Safety)", weights: [0.20, 0.35, 0.35, 0.10] },
+    capacity: { label: "เน้นความจุ (Capacity)", weights: [0.25, 0.15, 0.15, 0.45] }
+  },
 
   // Coordinates of Mae Hong Son Municipal Study Area
   studyArea: {
@@ -16,8 +30,8 @@ const CONFIG = {
     lat: 19.3015,
     lon: 97.9640,
     zoom: 14.6,
-    pitch: 62, // 3D Mountain Perspective
-    bearing: -28 // 3D Camera Rotation towards Doi Kong Mu & Pai River Valley
+    pitch: 62,
+    bearing: -28
   },
 
   // 100% Free Satellite & Vector Tile Layer Styles
@@ -30,8 +44,10 @@ const CONFIG = {
     },
     "voyager": {
       name: "CartoDB Voyager (Light Vector)",
-      tiles: ["https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png",
-              "https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png"],
+      tiles: [
+        "https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png",
+        "https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png"
+      ],
       maxzoom: 19,
       attribution: "© CARTO, © OpenStreetMap"
     },
@@ -55,7 +71,7 @@ const CONFIG = {
     encoding: "terrarium",
     tileSize: 256,
     maxzoom: 15,
-    exaggeration: 1.6 // Dramatic 3D mountain relief for Mae Hong Son valley
+    exaggeration: 1.6
   },
 
   // Open APIs (100% Free Public Endpoints)
@@ -68,20 +84,19 @@ const CONFIG = {
 };
 
 /* ==========================================================================
-   RED, YELLOW, GREEN FLOOD INUNDATION RISK ZONES (GEOJSON POLYGONS)
+   RED, YELLOW, GREEN FLOOD INUNDATION RISK ZONES (SYNTHETIC DEMO POLYGONS)
    ========================================================================== */
 const FLOOD_ZONES_GEOJSON = {
   type: "FeatureCollection",
   features: [
-    // 1. RED ZONE (Severe Inundation & High Flow Basin along Pai River / Bridge Crossing)
     {
       type: "Feature",
       properties: {
         zoneType: "red",
-        name: "🔴 Red Zone (เขตวิกฤตน้ำท่วมรุนแรง H ≥ 1.25)",
-        hazardLevel: "Critical (> 1.25)",
-        waterDepth: "0.8 - 1.6 m",
-        description: "พื้นที่ลุ่มต่ำริมแม่น้ำปาย/สะพานข้ามแม่น้ำ กระแสน้ำไหลเชี่ยว ตัดขาดการสัญจร"
+        name: "🔴 Red Zone (เขตวิกฤต H ≥ 1.25 — ตัดขอบออกจาก G_F)",
+        hazardLevel: "Critical (H ≥ 1.25)",
+        waterDepth: "0.4 – 1.6 m (รวมกระแสน้ำเชี่ยว)",
+        description: "พื้นที่ลุ่มต่ำริมลำน้ำ/สะพานข้ามคลองที่มีค่าดัชนีอันตรายเกินเกณฑ์วิกฤตในฉากทัศน์สังเคราะห์"
       },
       geometry: {
         type: "Polygon",
@@ -97,15 +112,14 @@ const FLOOD_ZONES_GEOJSON = {
         ]]
       }
     },
-    // 2. YELLOW ZONE (Moderate Flood / Caution Buffer in Downtown Market)
     {
       type: "Feature",
       properties: {
         zoneType: "yellow",
-        name: "🟡 Yellow Zone (เขตเฝ้าระวังน้ำท่วมปานกลาง 0.6 ≤ H < 1.25)",
-        hazardLevel: "Moderate (0.6 - 1.25)",
-        waterDepth: "0.3 - 0.7 m",
-        description: "พื้นที่ราบตอนกลาง ชุมชนตลาด และทางแยกชั้นในที่เสี่ยงน้ำเอ่อล้น ชะลอความเร็วการเดินเท้า"
+        name: "🟡 Yellow Zone (เขตเฝ้าระวัง 0.25 < H < 1.25)",
+        hazardLevel: "Attenuated (0.25 < H < 1.25)",
+        waterDepth: "0.2 – 0.7 m",
+        description: "พื้นที่ราบตอนกลางและชุมชนตลาดที่ผ่านเกณฑ์แต่ความเร็วเดินถูกลดทอนด้วย φ_p(H)"
       },
       geometry: {
         type: "Polygon",
@@ -120,15 +134,14 @@ const FLOOD_ZONES_GEOJSON = {
         ]]
       }
     },
-    // 3. GREEN ZONE (Safe Elevation Plateaus & Mountains - Z1, Z2, Z3)
     {
       type: "Feature",
       properties: {
         zoneType: "green",
-        name: "🟢 Green Zone (เขตพื้นที่ปลอดภัยบนที่สูง H < 0.25)",
-        hazardLevel: "Safe (< 0.25)",
-        waterDepth: "0.0 - 0.1 m",
-        description: "พื้นที่ดอยกองมู เนินเขาโรงเรียนห้องสอนศึกษา และศาลากลางจังหวัด (252m - 325m MSL) ปลอดภัย 100%"
+        name: "🟢 Green Zone (พื้นที่สูงผ่านข้อจำกัดแบบจำลอง H ≤ 0.25)",
+        hazardLevel: "Low Hazard (H ≤ 0.25)",
+        waterDepth: "0.0 – 0.1 m",
+        description: "พื้นที่ดอยกองมู เนินโรงเรียนห้องสอนศึกษา และศาลากลางจังหวัด (252–325 m MSL) ผ่านข้อจำกัดของแบบจำลองเพื่อการสาธิต"
       },
       geometry: {
         type: "Polygon",

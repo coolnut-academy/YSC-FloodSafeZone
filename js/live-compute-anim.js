@@ -5,22 +5,42 @@
 const LiveComputeAnim = {
   isSimulating: false,
 
-  // Update top KPI cards and Live ticker with timing
-  updateKPIs(execTimeMs, feasibleCount, optimalCost, topsisRank1Item, selectedZoneId, routeResults) {
+  // Update Top KPI Cards (supports NO FEASIBLE PATH & ALT = A* = Dijkstra status)
+  updateKPIs(execTimeMs, feasibleCount, optimalCost, topsisRank1Item, selectedZoneId, routeResults, allSolversVerified = true) {
     const elZone = document.getElementById("kpiSelectedZone");
     const elEta = document.getElementById("kpiEta");
     const elVerified = document.getElementById("kpiVerified");
 
-    const bestRoute = selectedZoneId ? routeResults[selectedZoneId] : null;
+    const activeRoute = selectedZoneId ? routeResults[selectedZoneId] : null;
 
     if (elZone) {
-      elZone.textContent = bestRoute ? `${bestRoute.zoneId}: ${bestRoute.name.split(" ")[0]}` : "None";
+      if (activeRoute && activeRoute.feasible) {
+        const rankSuffix = topsisRank1Item && topsisRank1Item.zoneId === activeRoute.zoneId
+          ? ` (TOPSIS #1)`
+          : "";
+        elZone.textContent = `${activeRoute.zoneId}: ${activeRoute.name.split(" ")[0]}${rankSuffix}`;
+        elZone.style.color = "var(--cyan-primary)";
+      } else {
+        elZone.textContent = "NO FEASIBLE PATH";
+        elZone.style.color = "var(--red-primary)";
+      }
     }
+
     if (elEta) {
-      elEta.textContent = (bestRoute && bestRoute.feasible) ? `${bestRoute.travelTime.toFixed(2)} min` : "No Path";
+      if (activeRoute && activeRoute.feasible) {
+        elEta.textContent = `${activeRoute.travelTime.toFixed(2)} min`;
+        elEta.style.color = "var(--green-primary)";
+      } else {
+        elEta.textContent = "ไม่พบเส้นทาง (Z_F = ∅)";
+        elEta.style.color = "var(--red-primary)";
+      }
     }
+
     if (elVerified) {
-      elVerified.textContent = `A* = Dijkstra (${execTimeMs.toFixed(2)} ms)`;
+      elVerified.textContent = allSolversVerified
+        ? `ALT = A* = Dijkstra (${execTimeMs.toFixed(2)} ms)`
+        : `MISMATCH DETECTED`;
+      elVerified.style.color = allSolversVerified ? "var(--purple-primary)" : "var(--red-primary)";
     }
   },
 
@@ -31,7 +51,7 @@ const LiveComputeAnim = {
 
     const btn = document.getElementById("btnSimulateSolver");
     if (btn) {
-      btn.innerHTML = `<span>⏳ Exploring 3D Graph...</span>`;
+      btn.innerHTML = `<span>⏳ Exploring 3D Graph (ALT)...</span>`;
       btn.disabled = true;
     }
 
@@ -41,6 +61,7 @@ const LiveComputeAnim = {
     for (let i = 0; i < solverResult.history.length; i++) {
       const step = solverResult.history[i];
       const node = nodes[step.node];
+      if (!node) continue;
 
       simFeatures.push({
         type: "Feature",
@@ -60,7 +81,6 @@ const LiveComputeAnim = {
 
     await new Promise(r => setTimeout(r, 600));
 
-    // Clear simulation points
     if (source) {
       source.setData({ type: "FeatureCollection", features: [] });
     }

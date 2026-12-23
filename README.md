@@ -3,7 +3,7 @@
 # 🌊 Flood Safe Zone (FSZ)
 ### **Flood Hazard-Weighted Evacuation Graph (FHEG) & 3D Geospatial Multi-Criteria Decision System**
 
-[![YSC 2026](https://img.shields.io/badge/Competition-YSC%202569-0284c7.svg?style=for-the-badge)](https://www.nstda.or.th/)
+[![YSC 2026](https://img.shields.io/badge/Competition-YSC%2029%20(2569)-0284c7.svg?style=for-the-badge)](https://www.nstda.or.th/)
 [![Category](https://img.shields.io/badge/Category-Applied%20Mathematics-10b981.svg?style=for-the-badge)](#)
 [![License](https://img.shields.io/badge/License-MIT-purple.svg?style=for-the-badge)](#)
 [![Engine](https://img.shields.io/badge/3D%20Engine-MapLibre%20GL%20WebGL-f59e0b.svg?style=for-the-badge)](#)
@@ -13,7 +13,7 @@
   <strong>ระบบคำนวณและจำลองเส้นทางอพยพหนีภัยน้ำท่วม 3 มิติ ด้วยแบบจำลองกราฟถ่วงน้ำหนักความเสี่ยงอุทกภัย (FHEG)<br>
   และการจัดลำดับศูนย์พักพิงด้วยกระบวนการตัดสินใจแบบพหุเกณฑ์ (Dynamic TOPSIS)</strong>
   <br>
-  <em>กรณีศึกษา: เขตเทศบาลเมืองแม่ฮ่องสอน จังหวัดแม่ฮ่องสอน ประเทศไทย</em>
+  <em>กรณีศึกษา: เขตเทศบาลเมืองแม่ฮ่องสอน จังหวัดแม่ฮ่องสอน (Proof-of-Model Synthetic Study · รหัสโครงงาน 29YMAN00558T — ไม่ใช่ระบบเตือนภัยจริง)</em>
 </p>
 
 </div>
@@ -25,12 +25,12 @@
 ในเหตุการณ์อุทกภัยน้ำหลากฉับพลัน (Flash Flood) ในพื้นที่ภูมิประเทศภูเขาและหุบเขา เช่น เทศบาลเมืองแม่ฮ่องสอน การอพยพโดยพิจารณาเฉพาะ **"ระยะทางที่สั้นที่สุด" (Shortest Distance)** มักนำผู้ประสบภัยเข้าสู่เส้นทางอันตรายที่มีระดับน้ำท่วมสูงและกระแสน้ำเชี่ยวจนไม่สามารถสัญจรได้
 
 โครงงานนี้จึงนำเสนอ **แบบจำลองโครงข่ายกราฟถ่วงน้ำหนักความเสี่ยงอุทกภัย (Flood Hazard-Weighted Evacuation Graph: FHEG)** ซึ่งบูรณาการ:
-1. **แบบจำลองการเดินเท้าบนความลาดชันจริงของ Tobler** ร่วมกับ **Copernicus 30m Global DEM**
-2. **ฟังก์ชันระดับอันตรายอุทกพลศาสตร์ (Hydrodynamic Flood Hazard Function: $H_e$)** ร่วมกับการตัดขาดเส้นทางวิกฤต ($H_c = 1.25$)
-3. **ฟังก์ชันลดทอนความเร็วการเดินเท้าแบบต่อเนื่อง ($\phi_p(H_e)$)**
-4. **พารามิเตอร์ความกลัวความเสี่ยง ($\lambda$)** และ **การวิเคราะห์จุดเปลี่ยนผ่านเส้นทาง (Analytical Route Switching Thresholds: $\lambda_{ij}$)**
-5. **การพิสูจน์ความสมมูลและการค้นพบผลเฉลยที่เหมาะสมที่สุด (A\* vs. Dijkstra Verification)**
-6. **การจัดอันดับศูนย์พักพิงที่เหมาะสมที่สุดด้วยกระบวนการ TOPSIS 6 ขั้นตอนแบบพลวัต**
+1. **แบบจำลองการเดินเท้าบนความลาดชันจริงของ Tobler (1993)** โดยใช้ $V_{\max} = \frac{6}{3.6}\text{ m/s} = 100.0\text{ m/min}$
+2. **ฟังก์ชันระดับอันตรายอุทกพลศาสตร์ (Hydrodynamic Flood Hazard Function: $H_e$, DEFRA et al., 2006)** ร่วมกับการตัดขาดเส้นทางวิกฤต ($H_c = 1.25$)
+3. **ฟังก์ชันลดทอนความเร็วการเดินเท้าแบบต่อเนื่อง ($\phi_p(H_e)$, ค่าฐาน $p = 2.0, \, p \ge 1$)**
+4. **พารามิเตอร์ความกลัวความเสี่ยง ($\lambda$)** และ **การวิเคราะห์จุดเปลี่ยนผ่านเส้นทาง (Analytical Route Switching Thresholds: $\lambda_{ij}^*$)**
+5. **การตรวจสอบความเหมาะสมที่สุดและประสิทธิภาพ (Dijkstra vs. A\* $h_1$ vs. A\* ALT — ทฤษฎีบทที่ 5–6, $\Delta C \le 10^{-6}$)** พร้อมชุดทดสอบสด `UT-01`–`NF-01`
+6. **การจัดอันดับศูนย์พักพิงที่เข้าถึงได้ ($Z_F$) ด้วยกระบวนการ TOPSIS 6 ขั้นตอนแบบพลวัต** (น้ำหนักฐาน $\omega = (0.40, 0.25, 0.20, 0.15)$)
 
 ---
 
@@ -40,15 +40,15 @@
 +---------------------------------------------------------------------------------------+
 |  [FSZ LOGO]  Flood Safe Zone (FHEG)  |  MAE HONG SON CASE STUDY  | [⚙️ Settings] [ℹ️ Sources] |
 +---------------------------------------------------------------------------------------+
-|  KPI BAR: [🎯 Selected: Z2 (Rank #1)] [⏱️ ETA: 7.42 min] [🌊 Pai Flow: 42.8 m³/s] [✅ Verified] |
+|  KPI BAR: [🎯 Selected: Z3 (TOPSIS #1)] [⏱️ ETA: —] [🌊 Pai Flow: GloFAS] [✅ ALT = A* = Dijkstra] |
 +---------------------------------------------------------------------------------------+
-|   🗺️ 3D WEBGL LIGHT MAP (MapLibre GL Isometric 55°)                                    |
-|   - 🔴 Red Zone (เขตวิกฤตน้ำท่วมรุนแรง H ≥ 1.25)                                       |
-|   - 🟡 Yellow Zone (เขตเฝ้าระวังน้ำท่วมปานกลาง 0.6 ≤ H < 1.25)                          |
-|   - 🟢 Green Zone (เขตพื้นที่ปลอดภัยบนที่สูง H < 0.25)                                 |
-|   - ⚡ 3D Glowing Neon Optimal Evacuation Path (S -> Z2)                               |
+|   🗺️ 3D WEBGL LIGHT MAP (MapLibre GL Isometric 65°/50° & 2D Plan)                     |
+|   - 🔴 Red Zone (เขตวิกฤต H ≥ 1.25 — ตัดขอบออกจาก G_F)                                  |
+|   - 🟡 Yellow Zone (เขตเฝ้าระวัง 0.25 < H < 1.25)                                      |
+|   - 🟢 Green Zone (พื้นที่สูงผ่านข้อจำกัดแบบจำลอง H ≤ 0.25)                             |
+|   - ⚡ 3D Glowing Neon Optimal Evacuation Path (Interactive Start S -> z*)             |
 +---------------------------------------------------------------------------------------+
-|  📊 ANALYTICS DECK: [1. Route Summary] [2. TOPSIS Matrix] [3. A* Verification]        |
+|  📊 ANALYTICS DECK: [1. Route Summary] [2. TOPSIS & Rank-Flip] [3. ALT/UT-NF] [4. Sensitivity] |
 +---------------------------------------------------------------------------------------+
 |  📐 MATHEMATICAL PROOF DRAWER: KaTeX Formulas, Proofs & Parameter Breakdowns          |
 +---------------------------------------------------------------------------------------+
@@ -87,11 +87,12 @@ $$\phi_p(H) = \begin{cases}
 ### 5. ความเร็วเดินเท้าจริง (Effective Walking Speed: $u_e$)
 $$u_e = V_T(s_e) \cdot \phi_p(H_e), \quad V_T(s_e) = 6 \exp(-3.5 \cdot |s_e + 0.05|) \quad (\text{km/h} \to \text{m/min})$$
 
-### 6. น้ำหนักเส้นทาง FHEG (Edge Cost Weight: $w_e(\lambda)$)
-$$w_e(\lambda) = t_e + \lambda \cdot r_e = \frac{L_e}{u_e} + \lambda \cdot \left[ t_e \left(\frac{H_e}{H_c - \min(H_e, H_c - 0.05)}\right)^q \cdot 0.45 \right]$$
+### 6. ความเสี่ยงเทียบเวลาและน้ำหนักเส้นทาง FHEG (Eq. 8–9: $w_e(\lambda)$)
+$$r_e = \frac{L_e}{V_{\max}}\left(\frac{H_e}{H_c}\right)^q, \quad V_{\max} = \frac{6}{3.6}\text{ m/s} = 100.0\text{ m/min}, \quad q \ge 1 \; (\text{ค่าฐาน } q = 2.0)$$
+$$w_e(\lambda) = t_e + \lambda \cdot r_e = \frac{L_e}{u_e} + \lambda \cdot r_e \quad (\text{min-eq})$$
 
-### 7. จุดเปลี่ยนผ่านเส้นทาง (Analytical Route Switching Thresholds: $\lambda_{ij}$)
-$$\lambda_{ij} = \frac{T_j - T_i}{R_i - R_j}$$
+### 7. จุดเปลี่ยนผ่านเส้นทางเชิงวิเคราะห์ (Analytical Route Switching Thresholds: $\lambda_{ij}^*$, Eq. 17)
+$$\lambda_{ij}^* = \frac{T_j - T_i}{R_i - R_j}$$
 
 ---
 
@@ -100,8 +101,8 @@ $$\lambda_{ij} = \frac{T_j - T_i}{R_i - R_j}$$
 | รหัส | ชื่อสถานที่ | ระดับความสูง (MSL) | ระยะห่างแม่น้ำปาย | ความจุรองรับ | คุณลักษณะพื้นที่ |
 |:---:|---|:---:|:---:|:---:|---|
 | **Z1** | **โรงเรียนห้องสอนศึกษา** | $252.0\text{ m}$ | $650\text{ m}$ | 800 คน | เนินเขาสูงตอนเหนือ มีอาคารเรียนคอนกรีตเสริมเหล็ก |
-| **Z2** | **ศาลากลาง / หอประชุมเทศบาล** | $260.0\text{ m}$ | $850\text{ m}$ | 1,200 คน | พื้นที่ราชการบนเนินเขา สาธารณูปโภคครบครัน (Rank #1) |
-| **Z3** | **ลานวัดพระธาตุดอยกองมู** | $325.0\text{ m}$ | $1,400\text{ m}$ | 450 คน | ภูเขาสูง ปลอดภัยจากน้ำท่วม 100% ทางขึ้นลาดชัน |
+| **Z2** | **ศาลากลาง / หอประชุมเทศบาล** | $260.0\text{ m}$ | $850\text{ m}$ | 1,200 คน | พื้นที่ราชการบนเนินเขา สาธารณูปโภคครบครัน |
+| **Z3** | **ลานวัดพระธาตุดอยกองมู** | $325.0\text{ m}$ | $1,400\text{ m}$ | 450 คน | ภูเขาสูง ปลอดภัยสูง (TOPSIS Rank #1 ฐาน S1–S3) ทางขึ้นลาดชัน |
 | **Z4** | **สนามกีฬากลางจังหวัด** | $239.0\text{ m}$ | $350\text{ m}$ | 1,500 คน | พื้นที่ลุ่มใกล้แม่น้ำ เสี่ยงน้ำท่วมเข้าถึงยากในฤดูน้ำหลาก |
 
 ---
@@ -121,16 +122,16 @@ YSC-FloodSafeZone/
 │   ├── components.css          # Lab Console Buttons, Zone Filter Pills, Modals
 │   └── visualizers.css         # KaTeX Strict Fix, 3D Markers, Glowing Polyline
 └── js/
-    ├── config.js               # 3D Map Coordinates, APIs, Red/Yellow/Green GeoJSON
-    ├── data-network.js         # Mae Hong Son Road Network (28 Nodes / 42 Edges)
-    ├── fheg-core.js            # FHEG Mathematical Pipeline (Slope, Hazard, Speed, Cost)
-    ├── solvers.js              # A* Search (Admissible Heuristic) & Dijkstra Solver
-    ├── topsis-engine.js        # Dynamic 6-Step TOPSIS Decision Matrix Engine
-    ├── map-visualizer.js       # MapLibre GL 3D Engine with Zone Polygons & Camera
+    ├── config.js               # 3D Map Coordinates, Constants (29YMAN00558T), APIs, GeoJSON
+    ├── data-network.js         # Mae Hong Son Road Network (14 Nodes / 38 Directed Edges)
+    ├── fheg-core.js            # FHEG Mathematical Pipeline (Eq. 3–9)
+    ├── solvers.js              # Dijkstra, A* (h1) & A* ALT Solvers (Theorems 5–6)
+    ├── topsis-engine.js        # Dynamic 6-Step TOPSIS + Reachability Filter Z_F (Eq. 13–16)
+    ├── map-visualizer.js       # MapLibre GL 3D Engine with Zone Polygons, Camera & Picker
     ├── chart-visualizer.js     # Chart.js Route Switching & Sensitivity Curves
     ├── live-compute-anim.js    # 3D Node Exploration Simulation & KPI Ticker
     ├── exporter.js             # Research Evidence Exporter (JSON & CSV)
-    └── app.js                  # Main Application Orchestrator & Event Controller
+    └── app.js                  # Main Orchestrator, Acceptance Suite (UT-01–NF-01) & Events
 ```
 
 ---
@@ -166,5 +167,5 @@ npx serve .
 
 ## 🏆 การแข่งขันและผู้พัฒนา (Credits)
 
-* **โครงงานพัฒนาสำหรับ:** การประกวดโครงงานของนักวิทยาศาสตร์รุ่นเยาว์ ครั้งที่ 28 (YSC 2569)
+* **โครงงานพัฒนาสำหรับ:** การประกวดโครงงานของนักวิทยาศาสตร์รุ่นเยาว์ ครั้งที่ 29 (YSC 2569) — รหัส `29YMAN00558T`
 * **สาขาวิชา:** คณิตศาสตร์ประยุกต์ (Applied Mathematics)

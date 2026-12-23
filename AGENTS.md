@@ -22,11 +22,13 @@
 ### 1.3 นโยบายความถูกต้องทางคณิตศาสตร์ (Mathematical Invariance & Tolerance)
 - ค่าความคลาดเคลื่อนระหว่าง A\* และ Dijkstra ต้องเป็นศูนย์ตามความแม่นยำทศนิยม:
   $$\Delta C = |C_{A^*} - C_{\text{Dijkstra}}| < 10^{-6}$$
-- ค่าคงที่ทางทฤษฎีต้องคงที่ตาม [blueprint.md](file:///d:/YSC-FloodSafeZone/blueprint.md):
-  - $H_c = 1.25$ (Feasibility Cutoff)
-  - $H_0 = 0.25$ (Attenuation Lower Boundary)
-  - $u_{\max} = 90.0\text{ m/min}$ (A* Heuristic Admissible Speed)
-  - $q = 1.25, \quad p = 1.50$ (Default Curvatures)
+- ค่าคงที่ทางทฤษฎีต้องคงที่ตามรายงานฉบับสมบูรณ์ (`29YMAN00558T` Eq. 1–17):
+  - $H_c = 1.25$ (Feasibility Cutoff — DEFRA et al., 2006)
+  - $H_0 = 0.25$ (Attenuation Lower Boundary — Eq. 7)
+  - $V_{\max} = \frac{6}{3.6}\text{ m/s} = 100.0\text{ m/min}$ (Exact Tobler maximum — Admissible A* lower-bound speed, Theorem 5)
+  - $p = 2.0 \; (p \ge 1), \quad q = 2.0 \; (q \ge 1)$ (Default Quadratic Curvatures — Eq. 7–8)
+  - $\omega = (0.40, 0.25, 0.20, 0.15)$ (Default TOPSIS Weights, with Reachability Filter $Z_F$ — Eq. 13–16)
+  - ALT Landmarks: 4 internal boundary nodes strictly disjoint from Start `S` and Shelters `Z1–Z4` (Theorem 6 — Goldberg & Harrelson, 2005)
 
 ### 1.4 การจัดวางสมการ KaTeX (KaTeX Layout Protection)
 - **ห้ามให้สมการคณิตศาสตร์หรือสัญลักษณ์ $(\Delta C)$, $(\epsilon)$, $10^{-6}$ ตกบรรทัดเป็นตัวอักษรเดี่ยวในแนวตั้งเด็ดขาด**
@@ -54,15 +56,15 @@ d:\YSC-FloodSafeZone/
 │   └── visualizers.css         # KaTeX Strict Fix, 3D Markers, Glow Effects
 └── js/
     ├── config.js               # 3D Map Coordinates, APIs, Flood Zones GeoJSON
-    ├── data-network.js         # Mae Hong Son Road Graph (28 Nodes / 42 Edges)
-    ├── fheg-core.js            # FHEG Mathematical Pipeline Core Functions
-    ├── solvers.js              # A* Search & Dijkstra Reference Solvers
-    ├── topsis-engine.js        # Dynamic 6-Step TOPSIS Decision Matrix Engine
+    ├── data-network.js         # Mae Hong Son Road Graph (14 Nodes / 38 Directed Edges)
+    ├── fheg-core.js            # FHEG Mathematical Pipeline Core Functions (Eq. 3–9)
+    ├── solvers.js              # Dijkstra, A* (h1) & A* ALT Reference Solvers (Theorems 5–6)
+    ├── topsis-engine.js        # Dynamic 6-Step TOPSIS + Reachability Filter Z_F (Eq. 13–16)
     ├── map-visualizer.js       # MapLibre GL 3D Map Engine & Camera Controller
     ├── chart-visualizer.js     # Chart.js Route Switching & Sensitivity Curves
     ├── live-compute-anim.js    # 3D Search Flow Simulation & Live KPI Ticker
     ├── exporter.js             # Evidence Exporter (JSON Package & CSV Table)
-    └── app.js                  # Master Controller & Event Orchestration
+    └── app.js                  # Master Controller & Live Acceptance Suite (UT-01–NF-01)
 ```
 
 ---

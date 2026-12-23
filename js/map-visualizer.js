@@ -13,10 +13,14 @@ const MapVisualizer = {
     yellow: true,
     green: true
   },
+  layersReady: false,
+  pendingRender: null,
+  pickStartMode: false,
 
-  init(containerId, onEdgeClick, onShelterClick) {
+  init(containerId, onEdgeClick, onShelterClick, onMapPickStart) {
     this.onEdgeClick = onEdgeClick;
     this.onShelterClick = onShelterClick;
+    this.onMapPickStart = onMapPickStart;
 
     const defaultSatellite = CONFIG.tileLayers["satellite"];
 
@@ -76,9 +80,11 @@ const MapVisualizer = {
 
     this.map.on("load", () => {
       this.setupLayers();
+      this.layersReady = true;
       if (this.pendingRender) {
-        this.pendingRender();
+        const fn = this.pendingRender;
         this.pendingRender = null;
+        fn();
       }
     });
   },
@@ -202,8 +208,9 @@ const MapVisualizer = {
         }
       });
 
-      // Edge click inspector listener
+      // Edge click inspector listener (ignored when in Pick Start mode)
       this.map.on("click", "road-edges-layer", e => {
+        if (this.pickStartMode) return;
         if (e.features && e.features[0] && this.onEdgeClick) {
           const edgeId = e.features[0].properties.id;
           const foundEdge = this.lastComputedEdges?.find(item => item.id === edgeId);
@@ -211,8 +218,19 @@ const MapVisualizer = {
         }
       });
 
-      this.map.on("mouseenter", "road-edges-layer", () => this.map.getCanvas().style.cursor = "pointer");
-      this.map.on("mouseleave", "road-edges-layer", () => this.map.getCanvas().style.cursor = "");
+      this.map.on("mouseenter", "road-edges-layer", () => {
+        if (!this.pickStartMode) this.map.getCanvas().style.cursor = "pointer";
+      });
+      this.map.on("mouseleave", "road-edges-layer", () => {
+        if (!this.pickStartMode) this.map.getCanvas().style.cursor = "";
+      });
+
+      // Global map click listener for Interactive Start Point picker (snaps to nearest non-shelter graph node)
+      this.map.on("click", e => {
+        if (this.pickStartMode && this.onMapPickStart) {
+          this.onMapPickStart(e.lngLat.lat, e.lngLat.lng);
+        }
+      });
     }
 
     // 3. Add Optimal Evacuation Path (3D Neon Polyline with Glow Casing)
@@ -349,11 +367,19 @@ const MapVisualizer = {
     this.set3DCameraMode("3d-mountain");
   },
 
-  renderNetwork(nodes, computedEdges, topsisData, selectedZoneId, routeResults) {
+  setPickStartMode(enabled) {
+    this.pickStartMode = Boolean(enabled);
+    if (this.map) {
+      this.map.getCanvas().style.cursor = this.pickStartMode ? "crosshair" : "";
+    }
+    return this.pickStartMode;
+  },
+
+  renderNetwork(nodes, computedEdges, topsisData, selectedZoneId, routeResults, startNodeId = "S", clickedLatLon = null) {
     this.lastComputedEdges = computedEdges;
 
-    if (!this.map || !this.map.isStyleLoaded()) {
-      this.pendingRender = () => this.renderNetwork(nodes, computedEdges, topsisData, selectedZoneId, routeResults);
+    if (!this.map || !this.layersReady) {
+      this.pendingRender = () => this.renderNetwork(nodes, computedEdges, topsisData, selectedZoneId, routeResults, startNodeId, clickedLatLon);
       return;
     }
 
@@ -409,16 +435,27 @@ const MapVisualizer = {
     this.markers.forEach(m => m.remove());
     this.markers = [];
 
+    const baseZ = nodes[startNodeId] ? nodes[startNodeId].z : CONFIG.baseElevationMSL;
+
     Object.values(nodes).forEach(n => {
       if (n.type === "shelter") {
+        const route = routeResults[n.id];
+        const isReachable = Boolean(route && route.feasible);
         const topsisItem = topsisData?.results?.find(r => r.zoneId === n.id);
-        const rankText = topsisItem ? `Rank #${topsisItem.rank}` : "";
-        const isSelected = selectedZoneId === n.id;
+        const rankText = isReachable && topsisItem
+          ? `Rank #${topsisItem.rank} (TOPSIS C* = ${topsisItem.closeness.toFixed(4)})`
+          : "UNREACHABLE — ถูกกรองออกจากเซต Z_F";
+        const isSelected = selectedZoneId === n.id && isReachable;
+        const relElev = (n.z - baseZ).toFixed(0);
 
         const el = document.createElement("div");
         el.className = "marker-3d-shelter";
         el.innerHTML = `<span>${n.id}</span>`;
-        if (isSelected) {
+        if (!isReachable) {
+          el.style.background = "#ef4444";
+          el.style.opacity = "0.9";
+          el.style.boxShadow = "0 4px 12px rgba(239, 68, 68, 0.5)";
+        } else if (isSelected) {
           el.style.transform = "scale(1.3)";
           el.style.background = "#0284c7";
           el.style.boxShadow = "0 0 20px #0284c7, 0 4px 12px rgba(0,0,0,0.5)";
@@ -426,15 +463,17 @@ const MapVisualizer = {
 
         const popup = new maplibregl.Popup({ offset: 25 }).setHTML(`
           <div style="font-family:sans-serif;font-size:12px;padding:4px;">
-            <strong style="color:#0284c7;font-size:13px;">${n.name}</strong><br>
-            ระดับความสูง: <strong>${n.z}m MSL (Copernicus DEM)</strong><br>
-            ระยะห่างแม่น้ำปาย: <strong>${n.riverDist}m</strong><br>
+            <strong style="color:${isReachable ? '#0284c7' : '#dc2626'};font-size:13px;">${n.name}</strong><br>
+            ความสูงเทียบจุดเริ่มต้น (${startNodeId}): <strong>${Number(relElev) >= 0 ? '+' : ''}${relElev} m (${n.z} m MSL)</strong><br>
+            ระยะห่างพื้นที่อันตราย: <strong>${n.riverDist.toLocaleString()} m</strong><br>
             ความจุรองรับ: <strong>${n.capacity.toLocaleString()} คน</strong><br>
-            <span style="color:#10b981;font-weight:800;">${rankText} (TOPSIS Closeness: ${topsisItem ? topsisItem.closeness.toFixed(4) : '—'})</span>
+            <span style="color:${isReachable ? '#059669' : '#dc2626'};font-weight:800;">${rankText}</span>
           </div>
         `);
 
-        el.addEventListener("click", () => {
+        el.addEventListener("click", ev => {
+          if (this.pickStartMode) return;
+          ev.stopPropagation();
           if (this.onShelterClick) this.onShelterClick(n.id);
         });
 
@@ -444,15 +483,18 @@ const MapVisualizer = {
           .addTo(this.map);
 
         this.markers.push(marker);
-      } else if (n.type === "start") {
+      } else if (n.id === startNodeId) {
         const el = document.createElement("div");
         el.className = "marker-3d-start";
         el.innerHTML = `<span>S</span>`;
+        el.title = `จุดเริ่มต้นจำลองปัจจุบัน: ${n.id} (${n.name})`;
 
         const popup = new maplibregl.Popup({ offset: 25 }).setHTML(`
           <div style="font-family:sans-serif;font-size:12px;padding:4px;">
-            <strong style="color:#f59e0b;">จุดเริ่มต้นจำลอง (Start Point S)</strong><br>
-            ระดับความสูง: <strong>${n.z}m MSL</strong>
+            <strong style="color:#d97706;">จุดเริ่มต้นจำลอง (Start: ${n.id})</strong><br>
+            ${n.name}<br>
+            ระดับความสูง: <strong>${n.z} m MSL</strong><br>
+            <span style="color:#64748b;font-size:10.5px;">Simulation Demo — ไม่ใช่ GPS นำทางจริง</span>
           </div>
         `);
 
@@ -462,7 +504,29 @@ const MapVisualizer = {
           .addTo(this.map);
 
         this.markers.push(marker);
+      } else if (this.pickStartMode) {
+        // Show clickable candidate junction dots when Pick Start mode is active
+        const el = document.createElement("div");
+        el.style.cssText = "width:18px;height:18px;border-radius:50%;background:#ffffff;border:2.5px solid #f59e0b;box-shadow:0 2px 6px rgba(0,0,0,0.3);cursor:pointer;display:grid;place-items:center;font-size:7px;font-weight:800;color:#b45309;";
+        el.textContent = n.id === "S" ? "S0" : n.id.replace("N0", "");
+        el.title = `คลิกเพื่อตั้ง ${n.id} (${n.name}) เป็นจุดเริ่มต้น`;
+        el.addEventListener("click", ev => {
+          ev.stopPropagation();
+          if (this.onMapPickStart) this.onMapPickStart(n.lat, n.lon, n.id);
+        });
+        const marker = new maplibregl.Marker({ element: el })
+          .setLngLat([n.lon, n.lat])
+          .addTo(this.map);
+        this.markers.push(marker);
       }
     });
+
+    // Optional small pin showing the exact user-clicked coordinate before snapping to nearest node
+    if (clickedLatLon) {
+      const pin = document.createElement("div");
+      pin.style.cssText = "width:12px;height:12px;border-radius:50%;background:#0f172a;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.4);pointer-events:none;";
+      pin.title = "ตำแหน่งที่คลิก (จับคู่ไปยังจุดปมที่ใกล้ที่สุด)";
+      this.markers.push(new maplibregl.Marker({ element: pin }).setLngLat([clickedLatLon.lon, clickedLatLon.lat]).addTo(this.map));
+    }
   }
 };

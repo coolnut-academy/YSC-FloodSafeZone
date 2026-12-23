@@ -146,7 +146,8 @@
   cursor: pointer;
   transition: all var(--trans-fast);
 }
-.preset-btn-chip:hover, .preset-btn-chip.active {
+.preset-btn-chip:hover, .preset-btn-chip.active,
+.weight-preset-btn:hover, .weight-preset-btn.active {
   background: #0284c7;
   color: #fff;
   border-color: #0284c7;
